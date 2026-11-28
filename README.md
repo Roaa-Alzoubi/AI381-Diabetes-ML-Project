@@ -1,3 +1,4 @@
+[README.md](https://github.com/user-attachments/files/35545701/README.md)
 # AI381 Diabetes ML Project
 
 ## Project Overview
@@ -49,25 +50,71 @@ Otherwise, the promotion is blocked, and the current Champion remains unchanged.
 
 ```text
 .
+├── data/diabetes.csv              # Kaggle Pima dataset (committed so CI can train)
 ├── models/
-│   ├── README.md
-│   └── diabetes_champion_portable.pkl
+│   └── diabetes_champion_portable.pkl   # exported champion (used by the API)
 ├── src/
-│   ├── __init__.py
-│   ├── model_loader.py
-│   ├── preprocessing.py
-│   └── promotion_gate.py
-├── requirements.txt
-├── README.md
-└── diabetes_experiments_corrected (1).ipynb
+│   ├── config.py                  # tracking URI, registry name, alias, MIN_GAIN
+│   ├── data.py                    # loading + fixed 80/20 stratified split
+│   ├── preprocessing.py           # replace_invalid_zeros (used INSIDE the pipeline)
+│   ├── train.py                   # trains 3 models in one batch, logs to MLflow
+│   ├── promotion_gate.py          # pure decision logic + MLflow comparison
+│   ├── promote.py                 # runs the gate, updates the champion alias, exit codes
+│   ├── export.py                  # champion -> models/diabetes_champion_portable.pkl
+│   └── model_loader.py            # load_model() for the API
+├── tests/                         # pytest (19 tests, no real dataset needed)
+├── requirements.txt               # runtime (API / Docker)
+├── requirements-dev.txt           # + mlflow, pytest
+└── diabetes_experiments_corrected (3).ipynb   # exploration notebook
 ```
 
-## Model Loading
-The exported Champion model is stored in:
+## How to run (from the repo root, Python 3.12)
 
-`models/diabetes_champion_portable.pkl`
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -v                                  # tests
 
-The model can be loaded using the helper function in `src/model_loader.py`.
+python -m src.train                                  # prints batch_id=<uuid>
+python -m src.promote --batch-id <uuid>              # the promotion gate
+python -m src.export                                 # refresh models/*.pkl
+mlflow ui --backend-store-uri sqlite:///mlflow.db    # browse runs
+```
+
+Try a different Random Forest (to see a PROMOTE decision):
+`python -m src.train --rf-max-depth 6 --rf-min-samples-leaf 3`
+
+### Gate exit codes
+| Code | Meaning |
+|---|---|
+| 0 | PROMOTED (or first champion registered) |
+| 3 | BLOCKED, the champion stays unchanged |
+| other | error (e.g. missing metric, wrong tracking URI) |
+
+The first batch always creates the first champion (the best CV F1 of that batch). Later batches
+must beat the champion by at least `MIN_GAIN = 0.005` CV F1.
+
+## For the API (FastAPI) developer
+The model is a scikit-learn `Pipeline` that already contains the cleaning step, so just pass a
+one-row `pandas.DataFrame` with these **8 columns, in any order but with exactly these names**:
+
+`Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age`
+
+```python
+from src.model_loader import load_model
+model = load_model()
+model.predict(df)                 # 0 / 1
+model.predict_proba(df)[:, 1]     # probability of diabetes
+```
+A value of 0 in Glucose, BloodPressure, SkinThickness, Insulin or BMI is treated as missing.
+
+**Docker:** copy both `src/` and `models/` into the image. The pickle stores a reference to
+`src.preprocessing.replace_invalid_zeros`, so it cannot be loaded without the `src` package.
+Install `scikit-learn==1.6.1` exactly (other versions fail to load the pickle).
+
+## Known limitations
+- The MLflow store is a local SQLite file (`mlflow.db`); it is not shared between teammates.
+  In production we would use an MLflow server with PostgreSQL and shared artifact storage.
+- The gate compares one metric (CV F1) on one dataset split.
 
 ## Requirements
 Install the project dependencies using:
