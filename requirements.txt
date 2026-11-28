@@ -1,10 +1,9 @@
+# Runtime: what the API / Docker image needs.
+# scikit-learn MUST stay 1.6.1: models/diabetes_champion_portable.pkl was created with it
+# and does NOT load on newer versions.
+scikit-learn==1.6.1
 numpy
 pandas
-scikit-learn==1.6.1
 joblib
-mlflow==3.18.0
-skops==0.16.0
 fastapi
 uvicorn[standard]
-pytest
-httpx
