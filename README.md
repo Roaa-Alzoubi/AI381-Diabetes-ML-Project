@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/35545701/README.md)
+
 # AI381 Diabetes ML Project
 
 ## Project Overview
