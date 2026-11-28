@@ -125,3 +125,7 @@ pip install -r requirements.txt
 
 ## Notes
 This repository is part of the AI381 Machine Learning Operations course project.
+
+## Team
+- Taimaa Faisal: ML training, MLflow tracking, promotion gate, tests
+  
