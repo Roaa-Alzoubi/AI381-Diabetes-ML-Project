@@ -62,7 +62,7 @@ Otherwise, the promotion is blocked, and the current Champion remains unchanged.
 │   ├── promote.py                 # runs the gate, updates the champion alias, exit codes
 │   ├── export.py                  # champion -> models/diabetes_champion_portable.pkl
 │   └── model_loader.py            # load_model() for the API
-├── tests/                         # pytest (19 tests, no real dataset needed)
+├── tests/                         # pytest (24 tests)
 ├── requirements.txt               # runtime (API / Docker)
 ├── requirements-dev.txt           # + mlflow, pytest
 └── diabetes_experiments_corrected (3).ipynb   # exploration notebook
@@ -129,3 +129,41 @@ This repository is part of the AI381 Machine Learning Operations course project.
 ## Team
 - Taimaa Faisal: ML training, MLflow tracking, promotion gate, tests
   
+
+## خدمة التنبؤ باستخدام FastAPI
+
+أضفنا واجهة برمجية تسمح بإرسال بيانات المريض إلى نموذج التعلم الآلي والحصول على نتيجة التنبؤ.
+
+### تشغيل الخدمة
+
+من مجلد المشروع، فعّلي البيئة الافتراضية ثم شغّلي:
+
+    source .venv/bin/activate
+    python -m uvicorn src.api:app --host 0.0.0.0 --port 8002
+
+لفتح صفحة التوثيق والتجربة:
+http://127.0.0.1:8002/docs
+
+### نقاط الاتصال
+
+| الطريقة | المسار | الوظيفة |
+|---|---|---|
+| GET | /health | التأكد من توفر الخدمة وملف النموذج |
+| POST | /predict | التنبؤ بالسكري باستخدام ثماني خصائص |
+
+### مثال على بيانات التنبؤ
+
+    {
+      "Pregnancies": 2,
+      "Glucose": 120,
+      "BloodPressure": 70,
+      "SkinThickness": 25,
+      "Insulin": 80,
+      "BMI": 28.5,
+      "DiabetesPedigreeFunction": 0.5,
+      "Age": 35
+    }
+
+ترجع الخدمة التصنيف المتوقع، ووصف التصنيف، واحتمالية الإصابة المقدّرة من النموذج.
+
+ملاحظة: النتائج تعليمية ومعلوماتية وليست تشخيصًا طبيًا.
