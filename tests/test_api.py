@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 import pandas as pd
 from fastapi.testclient import TestClient
 
@@ -21,7 +23,7 @@ def sample_input():
 
 
 class FakeModel:
-    classes_ = [0, 1]
+    classes_: ClassVar[list[int]] = [0, 1]
 
     def predict(self, data):
         assert isinstance(data, pd.DataFrame)
