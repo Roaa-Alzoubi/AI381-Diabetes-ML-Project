@@ -6,8 +6,13 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src/ ./src/
-COPY models/ ./models/
+RUN groupadd --system appgroup \
+    && useradd --system --gid appgroup --create-home appuser
+
+COPY --chown=appuser:appgroup src/ ./src/
+COPY --chown=appuser:appgroup models/ ./models/
+
+USER appuser
 
 EXPOSE 8000
 
