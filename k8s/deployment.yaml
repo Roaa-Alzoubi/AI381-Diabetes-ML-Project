@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diabetes-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: diabetes-api
+  template:
+    metadata:
+      labels:
+        app: diabetes-api
+    spec:
+      containers:
+      - name: diabetes-api
+        image: ghcr.io/taimaafaisal6-tech/AI381-Diabetes-ML-Project:latest
+        ports:
+        - containerPort: 8000
