@@ -153,7 +153,7 @@ To open the docs / try-it-out page:
 http://127.0.0.1:8000/docs
 
 Endpoints
-Method / Path / Purpose
+Method | Path | Purpose
 |---|---|---|
 | GET | /health | Check that the service is up and the model file is available |
 | POST | /predict | Predict diabetes from the eight features |
