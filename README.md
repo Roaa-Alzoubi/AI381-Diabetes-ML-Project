@@ -128,6 +128,10 @@ This repository is part of the AI381 Machine Learning Operations course project.
 
 ## Team
 - Taimaa Faisal: ML training, MLflow tracking, promotion gate, tests
+- Roa'a AL-Zoubi: Fast API service
+- Hala Alkyam: Testing + docker
+- Rawd Shatnawi: CI/CD
+- Rawan Al-Theeb: Kubernetes + docs
   
 
 ## خدمة التنبؤ باستخدام FastAPI
