@@ -27,11 +27,10 @@ The pipeline includes:
 
 ## Model Evaluation Results
 
-| Model | Cross-validation F1 |
-|---|---:|
-| Random Forest | 0.6782 |
-| Logistic Regression | 0.6545 |
-| Gradient Boosting | 0.6216 |
+| Model               | Cross-validation F1 |
+| Random Forest       | 0.6782              |
+| Logistic Regression | 0.6545              |
+| Gradient Boosting   | 0.6216              |
 
 Random Forest was selected as the initial Champion model.
 
