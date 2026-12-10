@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: diabetes-api
+  labels:
+    app: diabetes-api
 spec:
   replicas: 1
   selector:
@@ -13,7 +15,30 @@ spec:
         app: diabetes-api
     spec:
       containers:
-      - name: diabetes-api
-        image: ghcr.io/taimaafaisal6-tech/AI381-Diabetes-ML-Project:sha-e6e9adfabd6555163e15a7b9c46113461cbc32dd
-        ports:
-        - containerPort: 8000
+        - name: diabetes-api
+          image: ghcr.io/taimafaisal6-tech/AI381-Diabetes-ML-Project:sha-e6e9adfabd6555163e15a7b9c46113461cbc32dd
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3

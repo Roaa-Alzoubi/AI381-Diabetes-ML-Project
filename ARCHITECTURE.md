@@ -1,0 +1,13 @@
+# Architecture — AI381 Diabetes ML Service
+
+## Diagram
+data/diabetes.csv -> src/train.py -> MLflow -> src/promote.py (gate >= 0.005)
+-> src/export.py -> models/diabetes_champion_portable.pkl
+-> Git push to main -> GitHub Actions CI (tests, security scan, push image to GHCR)
+-> GitOps updates k8s/deployment.yaml -> kubectl apply -f k8s/ -> minikube (FastAPI :8000)
+
+## Main Components
+- **ML & Promotion Gate (`src/`):** Trains models, logs runs to MLflow, enforces promotion gate, and exports the champion model.
+- **FastAPI API (`src/api.py`):** Exposes `/health` and `/predict` on port `8000`.
+- **CI/CD & GitOps (`.github/workflows/`, `Dockerfile`, `k8s/`):** Runs tests/security scan, builds/pushes the container image, updates Git manifests, and deploys to Kubernetes.
+- **Kubernetes / minikube:** Runs `diabetes-api` Pod and Service with probes, resource limits, and self-healing.
