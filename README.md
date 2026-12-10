@@ -117,10 +117,14 @@ Install `scikit-learn==1.6.1` exactly (other versions fail to load the pickle).
 - The gate compares one metric (CV F1) on one dataset split.
 
 ## Requirements
-Install the project dependencies using:
+
+- `requirements.txt` — runtime only (API / Docker image).
+- `requirements-dev.txt` — runtime **plus** `mlflow` and `pytest`, needed for training, the promotion gate and tests.
+
+From a clean clone:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 ## Notes
@@ -134,29 +138,28 @@ This repository is part of the AI381 Machine Learning Operations course project.
 - Rawan Al-Theeb: Kubernetes + docs
   
 
-## خدمة التنبؤ باستخدام FastAPI
+## Prediction Service using FastAPI:
+ 
+We added an API that lets you send patient data to the ML model and get a prediction back.
 
-أضفنا واجهة برمجية تسمح بإرسال بيانات المريض إلى نموذج التعلم الآلي والحصول على نتيجة التنبؤ.
+## Running the service
+From the project folder, activate the virtual environment and run:
 
-### تشغيل الخدمة
-
-من مجلد المشروع، فعّلي البيئة الافتراضية ثم شغّلي:
-
+```bash
     source .venv/bin/activate
-    python -m uvicorn src.api:app --host 0.0.0.0 --port 8002
+    python -m uvicorn src.api:app --host 0.0.0.0 --port 8000
+```
 
-لفتح صفحة التوثيق والتجربة:
-http://127.0.0.1:8002/docs
+To open the docs / try-it-out page:
+http://127.0.0.1:8000/docs
 
-### نقاط الاتصال
-
-| الطريقة | المسار | الوظيفة |
+Endpoints
+Method / Path / Purpose
 |---|---|---|
-| GET | /health | التأكد من توفر الخدمة وملف النموذج |
-| POST | /predict | التنبؤ بالسكري باستخدام ثماني خصائص |
+| GET | /health | Check that the service is up and the model file is available |
+| POST | /predict | Predict diabetes from the eight features |
 
-### مثال على بيانات التنبؤ
-
+Example prediction payload
     {
       "Pregnancies": 2,
       "Glucose": 120,
@@ -168,9 +171,9 @@ http://127.0.0.1:8002/docs
       "Age": 35
     }
 
-ترجع الخدمة التصنيف المتوقع، ووصف التصنيف، واحتمالية الإصابة المقدّرة من النموذج.
+The service returns the predicted class, its description, and the model's estimated diabetes probability.
 
-ملاحظة: النتائج تعليمية ومعلوماتية وليست تشخيصًا طبيًا.
+Note: results are educational and informational only and are not a medical diagnosis.
 
 ## Quick Run & Deployment Docs
 
@@ -178,3 +181,4 @@ Run the FastAPI service with a single command:
 
 ```bash
 uvicorn src.api:app --host 0.0.0.0 --port 8000
+```
