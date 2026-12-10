@@ -167,3 +167,10 @@ http://127.0.0.1:8002/docs
 ترجع الخدمة التصنيف المتوقع، ووصف التصنيف، واحتمالية الإصابة المقدّرة من النموذج.
 
 ملاحظة: النتائج تعليمية ومعلوماتية وليست تشخيصًا طبيًا.
+
+## Quick Run & Deployment Docs
+
+Run the FastAPI service with a single command:
+
+```bash
+uvicorn src.api:app --host 0.0.0.0 --port 8000
