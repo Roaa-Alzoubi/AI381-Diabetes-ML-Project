@@ -43,10 +43,16 @@ curl -X POST "http://127.0.0.1:8000/predict" \
 
 ## 4. Rollback & Troubleshooting
 
-If a new deployment fails readiness/liveness probes or crashes:
+Use GitOps to roll back (do not use `kubectl rollout undo`, as Argo's `selfHeal` will undo manual commands). The `[skip ci]` tag stops CI from redeploying the bad code.
 ```bash
 git revert --no-commit <bad-gitops-commit-sha>
 git commit -m "revert: roll back deployment [skip ci]"
 git push origin main
 ```
 
+## 5. Monitoring
+
+`/metrics` exposes request count, latency, and `diabetes_predictions_total`. Watch:
+*   **5xx rate**
+*   **p95 latency**
+*   **Prediction drift:** "Diabetic" predictions drifting far from the training rate (~35%).
