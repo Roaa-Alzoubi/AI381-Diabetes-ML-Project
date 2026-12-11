@@ -1,160 +1,78 @@
-
 # AI381 Diabetes ML Project
 
-## Project Overview
-This project develops a production-oriented machine learning service for diabetes prediction using the Pima Indians Diabetes Dataset.
+An end-to-end machine learning and MLOps service for diabetes prediction built on the Pima Indians Diabetes Dataset, covering preprocessing, MLflow tracking, promotion gating, FastAPI inference, containerization, CI/CD, and Kubernetes deployment.
 
-The project includes data preprocessing, model training, experiment tracking, model evaluation, and a model promotion gate using MLflow.
-
-## Dataset
+## Dataset & Problem Overview
 - **Dataset:** Pima Indians Diabetes Dataset
-- **Target:** `Outcome`
-- **Task:** Binary classification
-- **Features:** 8 medical and demographic features
+- **Task:** Binary classification (`Outcome`) using 8 clinical and demographic features (`Pregnancies`, `Glucose`, `BloodPressure`, `SkinThickness`, `Insulin`, `BMI`, `DiabetesPedigreeFunction`, `Age`)
+- **Data Cleaning:** Invalid zero values in clinical features (`Glucose`, `BloodPressure`, `SkinThickness`, `Insulin`, `BMI`) are treated as missing and handled inside the preprocessing/training pipeline.
 
-## Machine Learning Pipeline
-The pipeline includes:
-1. Replacing invalid zero values with missing values.
-2. Handling missing values using median imputation.
-3. Training and evaluating multiple machine learning models.
-4. Tracking experiments and metrics using MLflow.
-5. Selecting the best-performing model.
-
-## Models Evaluated
-- Logistic Regression
-- Random Forest
-- Gradient Boosting
-
-## Model Evaluation Results
-
-| Model | Cross-validation F1 |
-|---|---|
-| Random Forest | 0.6782 |
-| Logistic Regression | 0.6545 |
-| Gradient Boosting   | 0.6216 |
-
-Random Forest was selected as the initial Champion model.
-
-## MLflow and Model Promotion
-MLflow is used to track experiments and manage the registered model.
-
-The promotion gate compares the candidate model's cross-validation F1 score with the current Champion.
-
-A candidate is promoted only when:
-
-`candidate_f1 - champion_f1 >= 0.005`
-
-Otherwise, the promotion is blocked, and the current Champion remains unchanged.
+## ML Pipeline & Promotion Gate
+- **Models Evaluated:** Logistic Regression, Random Forest, and Gradient Boosting (`src/train.py`), using cross-validation on the training split and logging runs to MLflow.
+- **Promotion Gate (`src/promotion_gate.py` & `src/promote.py`):** Compares candidate CV F1 against the current Champion (`MIN_GAIN = 0.005`).
+  - Exit code `0`: Promoted (or initial Champion registered)
+  - Exit code `3`: Blocked (Champion unchanged)
+  - Other exit codes: Execution/validation error
 
 ## Project Structure
-
 ```text
 .
-├── data/diabetes.csv              # Kaggle Pima dataset (committed so CI can train)
-├── models/
-│   └── diabetes_champion_portable.pkl   # exported champion (used by the API)
-├── src/
-│   ├── config.py                  # tracking URI, registry name, alias, MIN_GAIN
-│   ├── data.py                    # loading + fixed 80/20 stratified split
-│   ├── preprocessing.py           # replace_invalid_zeros (used INSIDE the pipeline)
-│   ├── train.py                   # trains 3 models in one batch, logs to MLflow
-│   ├── promotion_gate.py          # pure decision logic + MLflow comparison
-│   ├── promote.py                 # runs the gate, updates the champion alias, exit codes
-│   ├── export.py                  # champion -> models/diabetes_champion_portable.pkl
-│   └── model_loader.py            # load_model() for the API
-├── tests/                         # pytest (24 tests)
-├── requirements.txt               # runtime (API / Docker)
-├── requirements-dev.txt           # + mlflow, pytest
-└── diabetes_experiments_corrected (3).ipynb   # exploration notebook
+├── .github/workflows/             # CI/CD & GitOps workflow
+├── data/diabetes.csv              # Dataset used for training and CI
+├── k8s/                           # Kubernetes manifests (Deployment, Service)
+├── models/                        # Exported champion model (.pkl)
+├── src/                           # Training, MLflow gate, export, and FastAPI app
+├── tests/                         # Unit and integration tests (pytest)
+├── ARCHITECTURE.md                # System architecture & Mermaid diagram
+├── RUNBOOK.md                     # Operations, rollout verification, and rollback
+├── COST.md                        # Infrastructure cost analysis
+├── Dockerfile                     # Multi-stage container build
+├── requirements.txt               # Runtime dependencies
+└── requirements-dev.txt           # Development & training dependencies
 ```
 
-## How to run (from the repo root, Python 3.12)
+## Quick Start
 
-```bash
-pip install -r requirements-dev.txt
-python -m pytest -v                                  # tests
-
-python -m src.train                                  # prints batch_id=<uuid>
-python -m src.promote --batch-id <uuid>              # the promotion gate
-python -m src.export                                 # refresh models/*.pkl
-mlflow ui --backend-store-uri sqlite:///mlflow.db    # browse runs
-```
-
-Try a different Random Forest (to see a PROMOTE decision):
-`python -m src.train --rf-max-depth 6 --rf-min-samples-leaf 3`
-
-### Gate exit codes
-| Code | Meaning |
-|---|---|
-| 0 | PROMOTED (or first champion registered) |
-| 3 | BLOCKED, the champion stays unchanged |
-| other | error (e.g. missing metric, wrong tracking URI) |
-
-The first batch always creates the first champion (the best CV F1 of that batch). Later batches
-must beat the champion by at least `MIN_GAIN = 0.005` CV F1.
-
-## For the API (FastAPI) developer
-The model is a scikit-learn `Pipeline` that already contains the cleaning step, so just pass a
-one-row `pandas.DataFrame` with these **8 columns, in any order but with exactly these names**:
-
-`Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age`
-
-```python
-from src.model_loader import load_model
-model = load_model()
-model.predict(df)                 # 0 / 1
-model.predict_proba(df)[:, 1]     # probability of diabetes
-```
-A value of 0 in Glucose, BloodPressure, SkinThickness, Insulin or BMI is treated as missing.
-
-**Docker:** copy both `src/` and `models/` into the image. The pickle stores a reference to
-`src.preprocessing.replace_invalid_zeros`, so it cannot be loaded without the `src` package.
-Install `scikit-learn==1.6.1` exactly (other versions fail to load the pickle).
-
-## Known limitations
-- The MLflow store is a local SQLite file (`mlflow.db`); it is not shared between teammates.
-  In production we would use an MLflow server with PostgreSQL and shared artifact storage.
-- The gate compares one metric (CV F1) on one dataset split.
-
-## Requirements
-
-- `requirements.txt` — runtime only (API / Docker image).
-- `requirements-dev.txt` — runtime **plus** `mlflow` and `pytest`, needed for training, the promotion gate and tests.
-
-From a clean clone:
-
+### 1. Install Dependencies
 ```bash
 pip install -r requirements-dev.txt
 ```
 
-## Notes
-This repository is part of the AI381 Machine Learning Operations course project.
-
-## Team
-- Taimaa Faisal: ML training, MLflow tracking, promotion gate, tests
-- Rawan Altheeb: Kubernetes manifests (`k8s/`), Architecture, Runbook, and Cost documentation
-
-## Quick Start & Deployment
-
-Run the API locally with a single command:
-
+### 2. Run API Locally (Single Command)
 ```bash
 uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
 
-Or deploy to Kubernetes:
+### 3. Training, Promotion Gate & Tests
+```bash
+python -m pytest -v
+python -m src.train
+python -m src.promote --batch-id <uuid>
+python -m src.export
+```
 
+### 4. Kubernetes Deployment (minikube)
 ```bash
 kubectl apply -f k8s/
 kubectl rollout status deployment/diabetes-api
 ```
 
-### API Endpoints
-- `GET /health` — Service and model readiness check
-- `POST /predict` — Predict diabetes outcome and probability from 8 clinical features
+## API Endpoints
+- `GET /health` — Service and model readiness status
+- `POST /predict` — Predict diabetes class and probability from the 8 input features
 
-### Project Documentation
-- `ARCHITECTURE.md` — End-to-end ML & MLOps pipeline with visual Mermaid diagram
-- `RUNBOOK.md` — Deployment, rollout status verification, rollback, and sample `curl` prediction requests
-- `COST.md` — Local vs. cloud infrastructure cost analysis and trade-offs
-- `k8s/deployment.yaml` & `k8s/service.yaml` — Kubernetes deployment and service manifests
+## Project Documentation
+- `ARCHITECTURE.md` — System components, data/deployment flow, and Mermaid diagram
+- `RUNBOOK.md` — Startup, rollout status check, sample `curl` request, and rollback steps
+- `COST.md` — Local vs. cloud resource and cost considerations
+
+## Known Limitations
+- MLflow tracking currently uses a local SQLite backend (`mlflow.db`) rather than a shared centralized server.
+- Model promotion evaluates a single metric (`CV F1`) on the dataset split and is run manually rather than automatically inside CI.
+
+## Team
+- **Taimaa Faisal:** Model training, MLflow tracking, promotion gate, and gate tests
+- **Ruaa:** FastAPI service, Pydantic validation, and API tests
+- **Hala:** Testing suite, `Dockerfile` multi-stage build, and `.dockerignore`
+- **Rawd:** CI/CD and GitOps pipeline (`.github/workflows/`)
+- **Rawan Altheeb:** Kubernetes manifests (`k8s/`), `ARCHITECTURE.md`, `RUNBOOK.md`, and `COST.md`
