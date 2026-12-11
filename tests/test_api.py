@@ -79,3 +79,29 @@ def test_predict_rejects_invalid_input_type():
     response = client.post("/predict", json=data)
 
     assert response.status_code == 422
+
+
+def test_health_returns_503_when_model_unavailable(monkeypatch):
+    def unavailable_model():
+        raise FileNotFoundError("Champion model not found")
+
+    monkeypatch.setattr(api, "get_model", unavailable_model)
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["status"] == "model_unavailable"
+    assert response.json()["detail"]["model_available"] is False
+
+
+def test_predict_endpoint_with_real_model():
+    response = client.post("/predict", json=sample_input())
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["prediction"] in [0, 1]
+    assert result["prediction_label"] in ["Diabetic", "Not diabetic"]
+    assert 0.0 <= result["diabetes_probability"] <= 1.0
+    assert "not a medical diagnosis" in result["message"]
