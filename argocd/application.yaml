@@ -7,7 +7,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<taimaafaisal6-tech>/AI381-Diabetes-ML-Project.git
+    repoURL: https://github.com/taimaafaisal6-tech/AI381-Diabetes-ML-Project.git
     targetRevision: main
     path: k8s
   destination:
