@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: diabetes-api
-          image: ghcr.io/taimafaisal6-tech/ai381-diabetes-ml-project:sha-e6e9adfabd6555163e15a7b9c46113461cbc32dd
+          image: ghcr.io/taimaafaisal6-tech/ai381-diabetes-ml-project:sha-e6e9adfabd6555163e15a7b9c46113461cbc32dd
           ports:
             - containerPort: 8000
           resources:
