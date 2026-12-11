@@ -81,3 +81,26 @@ def test_predict_rejects_invalid_input_type():
     response = client.post("/predict", json=data)
 
     assert response.status_code == 422
+
+def _boom():
+    raise FileNotFoundError("no model")
+    
+
+def test_health_503_when_model_missing(monkeypatch):
+    monkeypatch.setattr(api, "get_model", _boom)
+    assert client.get("/health").status_code == 503
+    
+
+def test_predict_503_when_model_missing(monkeypatch):
+    monkeypatch.setattr(api, "get_model", _boom)
+    assert client.post("/predict", json=sample_input()).status_code == 503
+    
+
+def test_metrics_endpoint_exposed():
+    assert client.get("/metrics").status_code == 200
+    
+
+def test_predict_rejects_unknown_field():
+    data = sample_input(); data["Foo"] = 1
+    assert client.post("/predict", json=data).status_code == 422
+    
