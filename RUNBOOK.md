@@ -9,7 +9,11 @@ uvicorn src.api:app --host 0.0.0.0 --port 8000
 
 Deploy to Kubernetes (minikube):
 ```bash
-kubectl apply -f k8s/
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -f argocd/application.yaml
+kubectl get application -n argocd          # expect Synced / Healthy
+kubectl port-forward svc/diabetes-api 8000:8000
 ```
 
 ## 2. Rollout Verification
@@ -41,6 +45,8 @@ curl -X POST "http://127.0.0.1:8000/predict" \
 
 If a new deployment fails readiness/liveness probes or crashes:
 ```bash
-kubectl rollout undo deployment/diabetes-api
-kubectl logs -l app=diabetes-api
+git revert --no-commit <bad-gitops-commit-sha>
+git commit -m "revert: roll back deployment [skip ci]"
+git push origin main
 ```
+
