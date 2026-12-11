@@ -1,11 +1,12 @@
 """FastAPI service for diabetes prediction."""
 
-from functools import lru_cache
-
+import logging
 import pandas as pd
-from fastapi import FastAPI
+from functools import lru_cache
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-
+from prometheus_client import Counter
+from prometheus_fastapi_instrumentator import Instrumentator
 from src import model_loader
 from src.data import FEATURES
 
@@ -15,22 +16,24 @@ app = FastAPI(
     version="1.0.0",
 )
 
+logger = logging.getLogger("diabetes-api")
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+PREDICTIONS = Counter("diabetes_predictions_total", "Predictions by class", ["label"])
+
 
 class DiabetesInput(BaseModel):
     """Input features required by the diabetes model."""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    pregnancies: int = Field(alias="Pregnancies", ge=0)
-    glucose: float = Field(alias="Glucose", ge=0)
-    blood_pressure: float = Field(alias="BloodPressure", ge=0)
-    skin_thickness: float = Field(alias="SkinThickness", ge=0)
-    insulin: float = Field(alias="Insulin", ge=0)
-    bmi: float = Field(alias="BMI", ge=0)
-    diabetes_pedigree_function: float = Field(
-        alias="DiabetesPedigreeFunction", ge=0
-    )
-    age: int = Field(alias="Age", ge=0)
+    pregnancies: int = Field(alias="Pregnancies", ge=0, le=25)
+    glucose: float = Field(alias="Glucose", ge=0, le=500)
+    blood_pressure: float = Field(alias="BloodPressure", ge=0, le=300)
+    skin_thickness: float = Field(alias="SkinThickness", ge=0, le=150)
+    insulin: float = Field(alias="Insulin", ge=0, le=1500)
+    bmi: float = Field(alias="BMI", ge=0, le=100)
+    diabetes_pedigree_function: float = Field(alias="DiabetesPedigreeFunction", ge=0, le=5)
+    age: int = Field(alias="Age", ge=0, le=120)
 
 
 @lru_cache(maxsize=1)
@@ -41,13 +44,11 @@ def get_model():
 
 @app.get("/health")
 def health():
-    """Check whether the API and model artifact are available."""
-    model_available = model_loader.MODEL_PATH.exists()
-
-    return {
-        "status": "ok" if model_available else "model_unavailable",
-        "model_available": model_available,
-    }
+    try:
+        get_model()
+    except Exception:
+        raise HTTPException(status_code=503, detail="model_unavailable")
+    return {"status": "ok", "model_available": True}
 
 
 @app.post("/predict")
@@ -58,12 +59,20 @@ def predict(data: DiabetesInput):
         columns=FEATURES,
     )
 
-    model = get_model()
+    try:
+        model = get_model()
+    except Exception:
+        raise HTTPException(status_code=503, detail="Model not available")
+        
     prediction = int(model.predict(input_data)[0])
 
     probabilities = model.predict_proba(input_data)[0]
     positive_class_index = list(model.classes_).index(1)
     diabetes_probability = float(probabilities[positive_class_index])
+
+    label = "Diabetic" if prediction == 1 else "Not diabetic"
+    PREDICTIONS.labels(label).inc()
+    logger.info("prediction=%s probability=%.4f", prediction, diabetes_probability)
 
     return {
         "prediction": prediction,
