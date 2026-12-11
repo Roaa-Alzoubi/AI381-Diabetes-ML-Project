@@ -136,7 +136,7 @@ jobs:
 
       - name: Trivy scan of the built image (fails on CRITICAL/HIGH)
         # Pin to a released version; check https://github.com/aquasecurity/trivy-action/releases
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.LOCAL_IMAGE }}
           format: table
