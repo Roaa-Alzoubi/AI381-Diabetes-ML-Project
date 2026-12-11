@@ -1,9 +1,10 @@
+import os
 from pathlib import Path
-
 import joblib
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = PROJECT_ROOT / "models" / "diabetes_champion_portable.pkl"
+MODEL_PATH = Path(os.getenv("MODEL_PATH",
+                            PROJECT_ROOT / "models" / "diabetes_champion_portable.pkl"))
 
 def load_model():
     if not MODEL_PATH.exists():
