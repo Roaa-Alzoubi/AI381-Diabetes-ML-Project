@@ -15,6 +15,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Stage 2: Production runtime
 FROM python:3.12.16-slim AS runtime
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
