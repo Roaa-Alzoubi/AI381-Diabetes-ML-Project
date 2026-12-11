@@ -53,8 +53,11 @@ python -m src.export
 
 ### 4. Kubernetes Deployment (minikube)
 ```bash
-kubectl apply -f k8s/
-kubectl rollout status deployment/diabetes-api
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -f argocd/application.yaml
+kubectl get application -n argocd          # expect Synced / Healthy
+kubectl port-forward svc/diabetes-api 8000:8000
 ```
 
 ## API Endpoints
@@ -69,6 +72,8 @@ kubectl rollout status deployment/diabetes-api
 ## Known Limitations
 - MLflow tracking currently uses a local SQLite backend (`mlflow.db`) rather than a shared centralized server.
 - Model promotion evaluates a single metric (`CV F1`) on the dataset split and is run manually rather than automatically inside CI.
+- Gate threshold (0.005) is smaller than CV F1 std, so small gains may be noise.
+- The committed model is exported manually; CI validates the pipeline but does not overwrite models/.
 
 ## Team
 - **Taimaa Faisal:** Model training, MLflow tracking, promotion gate, and gate tests
