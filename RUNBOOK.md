@@ -1,26 +1,46 @@
-# Operations Runbook — Diabetes Prediction Service
+# Runbook — Diabetes ML API
 
-## Overview
-- Service: `diabetes-api` on port `8000`
-- Health check: `GET /health`
-- Prediction endpoint: `POST /predict`
-- Manifests: `k8s/deployment.yaml`, `k8s/service.yaml`
+## 1. Local & Kubernetes Startup
 
-## Deploy on minikube
-1. `minikube start`
-2. `kubectl apply -f k8s/`
-3. `kubectl get pods,svc -l app=diabetes-api`
+Run locally:
+```bash
+uvicorn src.api:app --host 0.0.0.0 --port 8000
+```
 
-## Verify Endpoints
-Run port-forward:
-`kubectl port-forward svc/diabetes-api 8000:8000`
-Test health and prediction:
-`curl -s http://127.0.0.1:8000/health`
+Deploy to Kubernetes (minikube):
+```bash
+kubectl apply -f k8s/
+```
 
-## Self-Healing Check
-`kubectl delete pod -l app=diabetes-api`
-`kubectl get pods -l app=diabetes-api -w`
+## 2. Rollout Verification
 
-## Rollback
-- Cluster rollback: `kubectl rollout undo deployment/diabetes-api`
-- GitOps rollback: revert commit in `k8s/deployment.yaml`, push to `main`, and run `kubectl apply -f k8s/`.
+Check that the deployment rolled out cleanly and the pod is running:
+```bash
+kubectl rollout status deployment/diabetes-api
+kubectl get pods -l app=diabetes-api
+```
+
+## 3. Sample Prediction Request (`curl`)
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "Pregnancies": 2,
+    "Glucose": 120,
+    "BloodPressure": 70,
+    "SkinThickness": 25,
+    "Insulin": 80,
+    "BMI": 28.5,
+    "DiabetesPedigreeFunction": 0.5,
+    "Age": 35
+  }'
+```
+
+## 4. Rollback & Troubleshooting
+
+If a new deployment fails readiness/liveness probes or crashes:
+```bash
+kubectl rollout undo deployment/diabetes-api
+kubectl logs -l app=diabetes-api
+```

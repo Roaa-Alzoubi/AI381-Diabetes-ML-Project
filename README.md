@@ -132,53 +132,29 @@ This repository is part of the AI381 Machine Learning Operations course project.
 
 ## Team
 - Taimaa Faisal: ML training, MLflow tracking, promotion gate, tests
-- Roa'a AL-Zoubi: Fast API service
-- Hala Alkyam: Testing + docker
-- Rawd Shatnawi: CI/CD
-- Rawan Al-Theeb: Kubernetes + docs
-  
+- Rawan Altheeb: Kubernetes manifests (`k8s/`), Architecture, Runbook, and Cost documentation
 
-## Prediction Service using FastAPI:
- 
-We added an API that lets you send patient data to the ML model and get a prediction back.
+## Quick Start & Deployment
 
-## Running the service
-From the project folder, activate the virtual environment and run:
-
-```bash
-    source .venv/bin/activate
-    python -m uvicorn src.api:app --host 0.0.0.0 --port 8000
-```
-
-To open the docs / try-it-out page:
-http://127.0.0.1:8000/docs
-
-Endpoints
-Method | Path | Purpose
-|---|---|---|
-| GET | /health | Check that the service is up and the model file is available |
-| POST | /predict | Predict diabetes from the eight features |
-
-Example prediction payload
-    {
-      "Pregnancies": 2,
-      "Glucose": 120,
-      "BloodPressure": 70,
-      "SkinThickness": 25,
-      "Insulin": 80,
-      "BMI": 28.5,
-      "DiabetesPedigreeFunction": 0.5,
-      "Age": 35
-    }
-
-The service returns the predicted class, its description, and the model's estimated diabetes probability.
-
-Note: results are educational and informational only and are not a medical diagnosis.
-
-## Quick Run & Deployment Docs
-
-Run the FastAPI service with a single command:
+Run the API locally with a single command:
 
 ```bash
 uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
+
+Or deploy to Kubernetes:
+
+```bash
+kubectl apply -f k8s/
+kubectl rollout status deployment/diabetes-api
+```
+
+### API Endpoints
+- `GET /health` — Service and model readiness check
+- `POST /predict` — Predict diabetes outcome and probability from 8 clinical features
+
+### Project Documentation
+- `ARCHITECTURE.md` — End-to-end ML & MLOps pipeline with visual Mermaid diagram
+- `RUNBOOK.md` — Deployment, rollout status verification, rollback, and sample `curl` prediction requests
+- `COST.md` — Local vs. cloud infrastructure cost analysis and trade-offs
+- `k8s/deployment.yaml` & `k8s/service.yaml` — Kubernetes deployment and service manifests
