@@ -3,7 +3,7 @@
 from functools import lru_cache
 
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src import model_loader
@@ -41,12 +41,21 @@ def get_model():
 
 @app.get("/health")
 def health():
-    """Check whether the API and model artifact are available."""
-    model_available = model_loader.MODEL_PATH.exists()
+    """Check whether the API and champion model are ready."""
+    try:
+        get_model()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "model_unavailable",
+                "model_available": False,
+            },
+        ) from exc
 
     return {
-        "status": "ok" if model_available else "model_unavailable",
-        "model_available": model_available,
+        "status": "ok",
+        "model_available": True,
     }
 
 
