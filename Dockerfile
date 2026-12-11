@@ -17,17 +17,17 @@ FROM python:3.12-slim AS runtime
 
 WORKDIR /app
 
-ENV PATH="/opt/venv/bin:$PATH"
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
 COPY --from=builder /opt/venv /opt/venv
 
-RUN groupadd --system appgroup \
-    && useradd --system --gid appgroup --create-home appuser
+RUN groupadd --system --gid 10001 appgroup \
+    && useradd --system --uid 10001 --gid appgroup --create-home appuser
 
-COPY --chown=appuser:appgroup src/ ./src/
-COPY --chown=appuser:appgroup models/ ./models/
+COPY --chown=10001:10001 src/ ./src/
+COPY --chown=10001:10001 models/ ./models/
 
-USER appuser
+USER 10001
 
 EXPOSE 8000
 
