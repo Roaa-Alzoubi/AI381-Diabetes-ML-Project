@@ -1,5 +1,4 @@
 # Argo CD watches k8s/ on main and keeps the cluster in sync with Git.
-# Replace <OWNER> with the real, exact GitHub owner name.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -8,7 +7,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<OWNER>/AI381-Diabetes-ML-Project.git
+    repoURL: https://github.com/<taimaafaisal6-tech>/AI381-Diabetes-ML-Project.git
     targetRevision: main
     path: k8s
   destination:
