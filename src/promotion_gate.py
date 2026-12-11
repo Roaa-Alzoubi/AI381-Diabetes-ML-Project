@@ -1,3 +1,4 @@
+from src import config
 
 def evaluate_promotion(
     champion_f1: float,
@@ -7,7 +8,7 @@ def evaluate_promotion(
 
     improvement = candidate_f1 - champion_f1
 
-    if improvement >= min_gain:
+    if improvement >= min_gain - 1e-9:
         decision = "PROMOTE"
         reason = "Candidate meets the minimum improvement threshold."
     else:
@@ -34,7 +35,7 @@ def evaluate_mlflow_promotion(
 
     champion = client.get_model_version_by_alias(
         name=model_name,
-        alias="champion"
+        alias=config.CHAMPION_ALIAS
     )
 
     champion_run_id = champion.tags.get("source_run_id")
@@ -61,7 +62,19 @@ def evaluate_mlflow_promotion(
             "Check the Tracking URI and database."
         )
 
-    champion_metrics = champion_runs[0].data.metrics
+    try:
+        champion_metrics = client.get_run(champion_run_id).data.metrics
+    except Exception:
+        raise ValueError(
+            "Champion source run was not found in the configured MLflow store. "
+            "Check the Tracking URI and database."
+        )
+
+    runs = client.search_runs(
+        experiment_ids=[experiment_id],
+        filter_string="attributes.status = 'FINISHED'",
+        max_results=1000,
+    )
 
     if "cv_f1_mean" not in champion_metrics:
         raise ValueError("Champion run is missing cv_f1_mean.")
