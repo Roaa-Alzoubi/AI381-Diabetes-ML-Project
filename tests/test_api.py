@@ -107,3 +107,38 @@ def test_predict_endpoint_with_real_model():
     assert result["prediction_label"] in ["Diabetic", "Not diabetic"]
     assert 0.0 <= result["diabetes_probability"] <= 1.0
     assert "not a medical diagnosis" in result["message"]
+
+
+def _boom():
+    raise FileNotFoundError("no model")
+
+
+def test_health_503_when_model_missing(monkeypatch):
+    monkeypatch.setattr(api, "get_model", _boom)
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+
+
+def test_predict_503_when_model_missing(monkeypatch):
+    monkeypatch.setattr(api, "get_model", _boom)
+
+    response = client.post("/predict", json=sample_input())
+
+    assert response.status_code == 503
+
+
+def test_metrics_endpoint_exposed():
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+
+
+def test_predict_rejects_unknown_field():
+    data = sample_input()
+    data["Foo"] = 1
+
+    response = client.post("/predict", json=data)
+
+    assert response.status_code == 422

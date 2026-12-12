@@ -5,7 +5,12 @@ metadata:
   labels:
     app: diabetes-api
 spec:
-  replicas: 1
+  replicas: 2
+    strategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 0
+        maxSurge: 1
   selector:
     matchLabels:
       app: diabetes-api
@@ -14,9 +19,16 @@ spec:
       labels:
         app: diabetes-api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
       containers:
         - name: diabetes-api
-          image: ghcr.io/taimafaisal6-tech/ai381-diabetes-ml-project:sha-e6e9adfabd6555163e15a7b9c46113461cbc32dd
+          image: ghcr.io/taimaafaisal6-tech/ai381-diabetes-ml-project:sha-6e53393347c7c0c711557c437f0d0511630c430c
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8000
           resources:

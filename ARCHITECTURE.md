@@ -4,7 +4,7 @@
 data/diabetes.csv -> src/train.py -> MLflow -> src/promote.py (gate >= 0.005)
 -> src/export.py -> models/diabetes_champion_portable.pkl
 -> Git push to main -> GitHub Actions CI (tests, security scan, push image to GHCR)
--> GitOps updates k8s/deployment.yaml -> kubectl apply -f k8s/ -> minikube (FastAPI :8000)
+-> GitOps commit updates k8s/deployment.yaml -> Argo CD syncs k8s/ -> minikube (FastAPI :8000)
 
 ## Main Components
 - **ML & Promotion Gate (`src/`):** Trains models, logs runs to MLflow, enforces promotion gate, and exports the champion model.
@@ -22,5 +22,6 @@ flowchart LR
     Model --> API["FastAPI Service\n(/health, /predict)"]
     API --> Docker["Multi-Stage Docker Image"]
     Docker --> CI["GitHub Actions CI/CD\n(Test, Trivy Scan, GHCR, GitOps)"]
-    CI --> K8s["Kubernetes (minikube)\nDeployment + Service + Probes"]
+    CI --> Argo["Argo CD\n(GitOps sync)"] --> K8s["Kubernetes (minikube)\nDeployment +      Service + Probes"]
+    API --> Metrics["/metrics + logs\n(monitoring)"]
 ```

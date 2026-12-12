@@ -1,0 +1,19 @@
+# Argo CD watches k8s/ on main and keeps the cluster in sync with Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: diabetes-api
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/taimaafaisal6-tech/AI381-Diabetes-ML-Project.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: true      # delete resources removed from Git
+      selfHeal: true   # undo manual kubectl changes (drift)

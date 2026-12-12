@@ -1,5 +1,5 @@
 # Stage 1: Build dependencies
-FROM python:3.12-slim AS builder
+FROM python:3.12.16-slim AS builder
 
 WORKDIR /app
 
@@ -13,21 +13,25 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 
 # Stage 2: Production runtime
-FROM python:3.12-slim AS runtime
+FROM python:3.12.16-slim AS runtime
+
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-ENV PATH="/opt/venv/bin:$PATH"
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
 COPY --from=builder /opt/venv /opt/venv
 
-RUN groupadd --system appgroup \
-    && useradd --system --gid appgroup --create-home appuser
+RUN groupadd --system --gid 10001 appgroup \
+    && useradd --system --uid 10001 --gid appgroup --create-home appuser
 
-COPY --chown=appuser:appgroup src/ ./src/
-COPY --chown=appuser:appgroup models/ ./models/
+COPY --chown=10001:10001 src/ ./src/
+COPY --chown=10001:10001 models/ ./models/
 
-USER appuser
+USER 10001
 
 EXPOSE 8000
 
