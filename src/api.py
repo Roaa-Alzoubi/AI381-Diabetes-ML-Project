@@ -1,12 +1,14 @@
 """FastAPI service for diabetes prediction."""
 
 import logging
-import pandas as pd
 from functools import lru_cache
+
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from prometheus_client import Counter
 from prometheus_fastapi_instrumentator import Instrumentator
+
 from src import model_loader
 from src.data import FEATURES
 
@@ -17,8 +19,14 @@ app = FastAPI(
 )
 
 logger = logging.getLogger("diabetes-api")
+
 Instrumentator().instrument(app).expose(app, endpoint="/metrics")
-PREDICTIONS = Counter("diabetes_predictions_total", "Predictions by class", ["label"])
+
+PREDICTIONS = Counter(
+    "diabetes_predictions_total",
+    "Predictions by class",
+    ["label"],
+)
 
 
 class DiabetesInput(BaseModel):
@@ -32,7 +40,9 @@ class DiabetesInput(BaseModel):
     skin_thickness: float = Field(alias="SkinThickness", ge=0, le=150)
     insulin: float = Field(alias="Insulin", ge=0, le=1500)
     bmi: float = Field(alias="BMI", ge=0, le=100)
-    diabetes_pedigree_function: float = Field(alias="DiabetesPedigreeFunction", ge=0, le=5)
+    diabetes_pedigree_function: float = Field(
+        alias="DiabetesPedigreeFunction", ge=0, le=5
+    )
     age: int = Field(alias="Age", ge=0, le=120)
 
 
@@ -44,11 +54,22 @@ def get_model():
 
 @app.get("/health")
 def health():
+    """Check whether the API and champion model are ready."""
     try:
         get_model()
-    except Exception:
-        raise HTTPException(status_code=503, detail="model_unavailable")
-    return {"status": "ok", "model_available": True}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "model_unavailable",
+                "model_available": False,
+            },
+        ) from exc
+
+    return {
+        "status": "ok",
+        "model_available": True,
+    }
 
 
 @app.post("/predict")
@@ -61,9 +82,12 @@ def predict(data: DiabetesInput):
 
     try:
         model = get_model()
-    except Exception:
-        raise HTTPException(status_code=503, detail="Model not available")
-        
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Model not available",
+        ) from exc
+
     prediction = int(model.predict(input_data)[0])
 
     probabilities = model.predict_proba(input_data)[0]
@@ -71,14 +95,20 @@ def predict(data: DiabetesInput):
     diabetes_probability = float(probabilities[positive_class_index])
 
     label = "Diabetic" if prediction == 1 else "Not diabetic"
+
     PREDICTIONS.labels(label).inc()
-    logger.info("prediction=%s probability=%.4f", prediction, diabetes_probability)
+    logger.info(
+        "prediction=%s probability=%.4f",
+        prediction,
+        diabetes_probability,
+    )
 
     return {
         "prediction": prediction,
-        "prediction_label": (
-            "Diabetic" if prediction == 1 else "Not diabetic"
-        ),
+        "prediction_label": label,
         "diabetes_probability": round(diabetes_probability, 4),
-        "message": "This prediction is for informational purposes only, not a medical diagnosis.",
+        "message": (
+            "This prediction is for informational purposes only, "
+            "not a medical diagnosis."
+        ),
     }

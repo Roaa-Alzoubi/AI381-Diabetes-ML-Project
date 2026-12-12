@@ -82,25 +82,63 @@ def test_predict_rejects_invalid_input_type():
 
     assert response.status_code == 422
 
+
+def test_health_returns_503_when_model_unavailable(monkeypatch):
+    def unavailable_model():
+        raise FileNotFoundError("Champion model not found")
+
+    monkeypatch.setattr(api, "get_model", unavailable_model)
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["status"] == "model_unavailable"
+    assert response.json()["detail"]["model_available"] is False
+
+
+def test_predict_endpoint_with_real_model():
+    response = client.post("/predict", json=sample_input())
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["prediction"] in [0, 1]
+    assert result["prediction_label"] in ["Diabetic", "Not diabetic"]
+    assert 0.0 <= result["diabetes_probability"] <= 1.0
+    assert "not a medical diagnosis" in result["message"]
+
+
 def _boom():
     raise FileNotFoundError("no model")
-    
+
 
 def test_health_503_when_model_missing(monkeypatch):
     monkeypatch.setattr(api, "get_model", _boom)
-    assert client.get("/health").status_code == 503
-    
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+
 
 def test_predict_503_when_model_missing(monkeypatch):
     monkeypatch.setattr(api, "get_model", _boom)
-    assert client.post("/predict", json=sample_input()).status_code == 503
-    
+
+    response = client.post("/predict", json=sample_input())
+
+    assert response.status_code == 503
+
 
 def test_metrics_endpoint_exposed():
-    assert client.get("/metrics").status_code == 200
-    
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+
 
 def test_predict_rejects_unknown_field():
-    data = sample_input(); data["Foo"] = 1
-    assert client.post("/predict", json=data).status_code == 422
-    
+    data = sample_input()
+    data["Foo"] = 1
+
+    response = client.post("/predict", json=data)
+
+    assert response.status_code == 422
